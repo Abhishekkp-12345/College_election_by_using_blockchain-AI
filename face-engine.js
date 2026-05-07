@@ -273,6 +273,64 @@ class FaceEngine {
   getEnrolledCount()    { return Object.keys(this.enrolledFaces).length; }
   getAllStudents()       { return Object.values(this.enrolledFaces); }
 
+  async startEnrollment() {
+    const studentId = App.enrollStudentId;
+    const videoEl = document.getElementById('register-camera');
+    const statusEl = document.getElementById('register-status');
+    const startBtn = document.getElementById('register-start-btn');
+
+    if (!studentId) {
+      App.toast('Error', 'No student ID set.', 'error');
+      return;
+    }
+
+    if (!videoEl) {
+      App.toast('Error', 'Camera not available.', 'error');
+      return;
+    }
+
+    try {
+      startBtn.disabled = true;
+      statusEl.textContent = 'Loading models…';
+      statusEl.className = 'badge badge-warning';
+
+      await this.loadModels((msg) => {
+        statusEl.textContent = msg;
+      });
+
+      statusEl.textContent = 'Enrolling face…';
+      await this.enrollFace(studentId, videoEl, (current, total) => {
+        statusEl.textContent = `Capturing frame ${current}/${total}…`;
+      });
+
+      statusEl.textContent = 'Enrollment complete!';
+      statusEl.className = 'badge badge-success';
+      App.toast('Success', 'Face enrolled successfully!', 'success');
+
+      // Navigate back to register or directly to vote
+      setTimeout(() => App.navigate('vote'), 2000);
+
+    } catch (err) {
+      console.error('Enrollment error:', err);
+      statusEl.textContent = 'Enrollment failed';
+      statusEl.className = 'badge badge-danger';
+
+      if (err.message === 'ALREADY_ENROLLED') {
+        App.toast('Already Enrolled', 'This student ID is already registered.', 'warning');
+      } else if (err.message === 'FACE_ALREADY_ENROLLED') {
+        App.toast('Duplicate Face', `This face is already enrolled for student ${err.studentId}.`, 'error');
+      } else if (err.message === 'ENROLLMENT_TIMEOUT') {
+        App.toast('Timeout', 'Enrollment took too long. Please try again.', 'error');
+      } else if (err.message === 'ENROLLMENT_LIVENESS_FAIL') {
+        App.toast('Liveness Check Failed', 'Please ensure you are looking directly at the camera.', 'error');
+      } else {
+        App.toast('Error', 'Face enrollment failed. Please try again.', 'error');
+      }
+    } finally {
+      startBtn.disabled = false;
+    }
+  }
+
   getDuplicateFaceGroups(threshold = FACE_CFG.DUPLICATE_FACE_THRESHOLD) {
     const students = this.getAllStudents().filter(s => Array.isArray(s.descriptor));
     const parent = new Map(students.map(s => [s.studentId, s.studentId]));

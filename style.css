@@ -113,7 +113,95 @@ body::after {
 ::-webkit-scrollbar-thumb { background:var(--b3); border-radius:var(--r-full); }
 ::-webkit-scrollbar-thumb:hover { background:var(--violet); }
 
-/* ─── Typography ─────────────────────────────────────────────────────────────── */
+/* ─── 3D Animations ────────────────────────────────────────────────────────── */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotateX(0deg); }
+  50% { transform: translateY(-10px) rotateX(5deg); }
+}
+
+@keyframes spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.6); }
+}
+
+.cube-container {
+  perspective: 1000px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+}
+
+.cube {
+  width: 100px;
+  height: 100px;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: spin 10s infinite linear;
+}
+
+.cube div {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border: 2px solid rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.cube .front  { transform: translateZ(50px); }
+.cube .back   { transform: rotateY(180deg) translateZ(50px); }
+.cube .right  { transform: rotateY(90deg) translateZ(50px); }
+.cube .left   { transform: rotateY(-90deg) translateZ(50px); }
+.cube .top    { transform: rotateX(90deg) translateZ(50px); }
+.cube .bottom { transform: rotateX(-90deg) translateZ(50px); }
+
+.stat-card {
+  animation: float 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.stat-card:nth-child(2) { animation-delay: -2s; }
+.stat-card:nth-child(3) { animation-delay: -4s; }
+.stat-card:nth-child(4) { animation-delay: -6s; }
+
+.btn {
+  transition: all 0.3s ease, transform 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 10px 25px rgba(139, 92, 246, 0.3);
+}
+
+.card {
+  animation: pulse-glow 4s ease-in-out infinite;
+}
+
+.hero {
+  animation: float 8s ease-in-out infinite;
+}
+
+/* Hide sidebar for college select */
+#view-college-select.active ~ #sidebar {
+  display: none;
+}
+
+#view-college-register.active ~ #sidebar,
+#view-student-login.active ~ #sidebar,
+#view-admin-login.active ~ #sidebar {
+  display: none;
+}
+
+/* Show/hide nav items based on user type */
+.student-only { display: none; }
+.admin-only { display: none; }
+
+/* Assume we add classes dynamically based on user */
 h1,h2,h3,h4,h5 { font-weight:700; line-height:1.15; letter-spacing:-.025em; color:var(--t1); }
 h1 { font-size:clamp(2.2rem,5vw,3.8rem); font-weight:800; }
 h2 { font-size:clamp(1.5rem,3vw,2.2rem); }
@@ -1199,4 +1287,95 @@ body.light-theme .card, body.light-theme .stat-card, body.light-theme .step-card
 }
 body.light-theme .table-container {
   background:linear-gradient(135deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,.2) 100%);
+}
+
+/* ─── VOTE LAYOUT ───────────────────────────────────────────────────────────── */
+.vote-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-8);
+  align-items: start;
+}
+
+.vote-camera-section {
+  position: sticky;
+  top: var(--s-6);
+}
+
+.vote-form-section .card {
+  background: linear-gradient(160deg, rgba(255,255,255,.03) 0%, rgba(255,255,255,.01) 100%);
+  border: 1px solid var(--b1);
+  border-radius: var(--r-xl);
+  padding: var(--s-6);
+}
+
+.candidate-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+}
+
+.candidate-option {
+  display: block;
+  margin: 0;
+}
+
+.candidate-option input[type="radio"] {
+  display: none;
+}
+
+.candidate-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border: 2px solid var(--b1);
+  border-radius: var(--r-lg);
+  background: rgba(255,255,255,.02);
+  cursor: pointer;
+  transition: all var(--t2-dur);
+}
+
+.candidate-option input[type="radio"]:checked + .candidate-card {
+  border-color: var(--violet);
+  background: rgba(139,92,246,.1);
+  box-shadow: 0 0 20px rgba(139,92,246,.2);
+}
+
+.candidate-avatar {
+  font-size: 2rem;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.05);
+}
+
+.candidate-name {
+  font-weight: 600;
+  color: var(--t1);
+}
+
+.candidate-role {
+  font-size: 0.8rem;
+  color: var(--t2);
+}
+
+.camera-status {
+  margin-top: var(--s-3);
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .vote-layout {
+    grid-template-columns: 1fr;
+    gap: var(--s-6);
+  }
+
+  .vote-camera-section {
+    position: static;
+  }
 }

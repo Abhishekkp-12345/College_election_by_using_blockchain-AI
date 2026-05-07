@@ -12,9 +12,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
+  <!-- 3D Animation Canvas -->
+  <canvas id="canvas-3d" class="canvas-3d" aria-hidden="true"></canvas>
 
   <div class="ambient-bg" aria-hidden="true">
     <div class="aurora aurora-one"></div>
@@ -51,7 +55,8 @@
       </div>
 
       <div class="top-nav-right">
-        <button class="btn btn-ghost btn-sm" onclick="App.navigate('admin-login')">Login</button>
+        <button class="btn btn-ghost btn-sm" onclick="App.navigate('login')">Login</button>
+        <button class="btn btn-outline btn-sm" onclick="App.logout()">Logout</button>
         <button class="btn btn-primary btn-sm" id="connect-wallet-btn" onclick="App.connectWallet()">Connect Wallet</button>
         <button class="btn-icon" aria-label="Toggle Theme" onclick="App.toggleTheme()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
@@ -62,24 +67,21 @@
     <!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
     <aside class="sidebar collapsed" id="sidebar" role="navigation" aria-label="Main navigation">
       <nav class="nav-section">
-        <div class="nav-label">Voter Portal</div>
-        <div class="nav-item" data-view="landing" role="button" tabindex="0">
-          <span class="nav-icon">⬡</span> <span class="nav-text">Home</span>
+        <div class="nav-label">Navigation</div>
+        <div class="nav-item" data-view="college-select" role="button" tabindex="0">
+          <span class="nav-icon">🏫</span> <span class="nav-text">Colleges</span>
         </div>
-        <div class="nav-item" data-view="register" role="button" tabindex="0">
+        <div class="nav-item student-only" data-view="register" role="button" tabindex="0">
           <span class="nav-icon">◎</span> <span class="nav-text">Register Face</span>
         </div>
-        <div class="nav-item" data-view="vote" role="button" tabindex="0">
+        <div class="nav-item student-only" data-view="vote" role="button" tabindex="0">
           <span class="nav-icon">◈</span> <span class="nav-text">Vote</span>
         </div>
         <div class="nav-item" data-view="results" role="button" tabindex="0">
           <span class="nav-icon">◉</span> <span class="nav-text">Live Results</span>
         </div>
 
-        <div class="nav-label" style="margin-top:16px">Admin Zone</div>
-        <div class="nav-item" data-view="admin-login" role="button" tabindex="0">
-          <span class="nav-icon">⊙</span> <span class="nav-text">Admin Login</span>
-        </div>
+        <div class="nav-label admin-only" style="margin-top:16px">Admin Zone</div>
         <div class="nav-item" data-view="admin-dashboard" role="button" tabindex="0">
           <span class="nav-icon">⊞</span> <span class="nav-text">Dashboard</span>
         </div>
@@ -150,16 +152,13 @@
 
           <div class="hero-actions">
             <button id="hero-register-btn" class="btn btn-primary btn-lg" onclick="App.navigate('register')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
-              Register Face
+              🎭 Register Face
             </button>
             <button id="hero-vote-btn" class="btn btn-accent btn-lg" onclick="App.navigate('vote')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              Cast Your Vote
+              🗳️ Cast Your Vote
             </button>
             <button id="hero-results-btn" class="btn btn-outline btn-lg" onclick="App.navigate('results')">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-              Live Results
+              📊 Live Results
             </button>
           </div>
 
@@ -192,6 +191,93 @@
         </div>
       </section>
 
+      <!-- ══════════════════════ VIEW: LOGIN ══════════════════════════════ -->
+      <section class="view" id="view-login" aria-labelledby="login-heading">
+        <div class="login-wrapper">
+          <div class="login-card">
+            <div class="login-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            </div>
+            <div class="text-center mb-xl">
+              <h2 id="login-heading" style="font-size:1.5rem">Choose Your Role</h2>
+              <p class="text-secondary" style="margin-top:var(--s-2);font-size:.875rem">Select whether you're a student or administrator.</p>
+            </div>
+            <div class="role-selection">
+              <button class="btn btn-primary btn-full btn-lg" onclick="App.selectRole('student')">
+                🎓 Student Login
+              </button>
+              <button class="btn btn-accent btn-full btn-lg" onclick="App.selectRole('admin')">
+                👨‍💼 Admin Login
+              </button>
+            </div>
+            <div class="mt-lg text-center">
+              <button class="btn btn-ghost btn-sm" onclick="App.navigate('landing')">← Back to Home</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════ VIEW: STUDENT LOGIN ══════════════════════════════ -->
+      <section class="view" id="view-student-login" aria-labelledby="student-login-heading">
+        <div class="login-wrapper">
+          <div class="login-card">
+            <div class="login-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            </div>
+            <div class="text-center mb-xl">
+              <h2 id="student-login-heading" style="font-size:1.5rem">Student Login</h2>
+              <p class="text-secondary" style="margin-top:var(--s-2);font-size:.875rem">Login with your student ID to access voting.</p>
+            </div>
+            <form id="student-login-form">
+              <div class="form-group">
+                <label class="form-label" for="student-id-input">Student ID</label>
+                <input type="text" id="student-id-input" class="form-input" placeholder="e.g. CS2021001" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="student-password-input">Password</label>
+                <input type="password" id="student-password-input" class="form-input" placeholder="••••••••" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full btn-lg">
+                Login
+              </button>
+            </form>
+            <div class="mt-lg text-center">
+              <button class="btn btn-ghost btn-sm" onclick="App.navigate('login')">← Back to Role Selection</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════ VIEW: ADMIN LOGIN ══════════════════════════════ -->
+      <section class="view" id="view-admin-login" aria-labelledby="admin-login-heading">
+        <div class="login-wrapper">
+          <div class="login-card">
+            <div class="login-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="text-center mb-xl">
+              <h2 id="admin-login-heading" style="font-size:1.5rem">Admin Access</h2>
+              <p class="text-secondary" style="margin-top:var(--s-2);font-size:.875rem">Enter your PIN to access the control panel.</p>
+            </div>
+            <form id="admin-login-form">
+              <div class="form-group">
+                <label class="form-label" for="admin-pin-input">Admin PIN</label>
+                <input type="password" id="admin-pin-input" class="form-input" placeholder="••••••••" autocomplete="current-password" required style="text-align:center;font-size:1.1rem;letter-spacing:.2em" />
+              </div>
+              <div class="alert alert-info mt-md mb-lg" style="font-size:.8rem">
+                ℹ️ Default PIN: <span class="mono fw-700">admin123</span>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full btn-lg">
+                Unlock Dashboard
+              </button>
+            </form>
+            <div class="mt-lg text-center">
+              <button class="btn btn-ghost btn-sm" onclick="App.navigate('login')">← Back to Role Selection</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ══════════════════════ VIEW: REGISTER ═════════════════════════════ -->
       <section class="view" id="view-register" aria-labelledby="register-heading">
         <div class="page-header">
@@ -205,6 +291,53 @@
           </div>
         </div>
         <div id="register-content"></div>
+      </section>
+
+      <!-- ══════════════════════ VIEW: REGISTER CAMERA ══════════════════════ -->
+      <section class="view" id="view-register-camera" aria-labelledby="register-camera-heading">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2 id="register-camera-heading">Face Enrollment</h2>
+            <p class="page-subtitle">Position your face in the center and look directly at the camera.</p>
+          </div>
+          <div class="page-header-right">
+            <span class="badge badge-warning" id="register-status">Initializing…</span>
+          </div>
+        </div>
+
+        <div class="camera-container mb-xl">
+          <video id="register-camera" autoplay playsinline muted class="camera-feed"></video>
+          <canvas id="register-canvas" class="camera-overlay"></canvas>
+          <div class="camera-instructions">
+            <div class="instruction-item">
+              <span class="instruction-icon">👁</span>
+              <span>Look directly at camera</span>
+            </div>
+            <div class="instruction-item">
+              <span class="instruction-icon">💡</span>
+              <span>Ensure good lighting</span>
+            </div>
+            <div class="instruction-item">
+              <span class="instruction-icon">⏱</span>
+              <span>Hold still for 5 seconds</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-md flex-wrap">
+          <button id="register-start-btn" class="btn btn-primary" onclick="FaceEngine.startEnrollment()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16 10,8"/></svg>
+            Start Enrollment
+          </button>
+          <button class="btn btn-outline" onclick="App.navigate('register')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            Back
+          </button>
+        </div>
+
+        <div class="alert alert-info mt-lg">
+          <strong>Privacy Notice:</strong> Your face data is processed locally using TensorFlow.js and stored securely in your browser. No biometric information is transmitted to external servers.
+        </div>
       </section>
 
       <!-- ══════════════════════ VIEW: VOTE ═════════════════════════════════ -->
@@ -231,33 +364,6 @@
           </div>
         </div>
         <div id="results-content"></div>
-      </section>
-
-      <!-- ══════════════════════ VIEW: ADMIN LOGIN ══════════════════════════ -->
-      <section class="view" id="view-admin-login" aria-labelledby="admin-login-heading">
-        <div class="login-wrapper">
-          <div class="login-card">
-            <div class="login-icon" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <div class="text-center mb-xl">
-              <h2 id="admin-login-heading" style="font-size:1.5rem">Admin Access</h2>
-              <p class="text-secondary" style="margin-top:var(--s-2);font-size:.875rem">Enter your PIN to access the control panel.</p>
-            </div>
-            <form id="admin-login-form">
-              <div class="form-group">
-                <label class="form-label" for="admin-pin-input">Admin PIN</label>
-                <input type="password" id="admin-pin-input" class="form-input" placeholder="••••••••" autocomplete="current-password" required style="text-align:center;font-size:1.1rem;letter-spacing:.2em" />
-              </div>
-              <div class="alert alert-info mt-md mb-lg" style="font-size:.8rem">
-                ℹ️ Default PIN: <span class="mono fw-700">admin123</span>
-              </div>
-              <button type="submit" id="admin-login-btn" class="btn btn-primary btn-full btn-lg">
-                Unlock Dashboard
-              </button>
-            </form>
-          </div>
-        </div>
       </section>
 
       <!-- ══════════════════════ VIEW: ADMIN DASHBOARD ══════════════════════ -->
@@ -486,6 +592,7 @@
   <script src="blockchain.js"></script>
   <script src="face-engine.js"></script>
   <script src="admin.js"></script>
+  <script src="3d-animation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
